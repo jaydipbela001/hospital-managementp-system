@@ -49,7 +49,7 @@ export default function PatientPortalView() {
 
   // Pagination states
   const [docPage, setDocPage] = useState(1);
-  const docLimit = 5;
+  const docLimit = 4;
   const [aptPage, setAptPage] = useState(1);
   const aptLimit = 4;
 
@@ -517,9 +517,16 @@ export default function PatientPortalView() {
           </div>
 
           {/* Doctor List */}
-          <div className="portal-doctor-list">
+          <div className="portal-doctor-list portal-records-box">
             {paginatedDoctors.length === 0 ? (
-              <div className="no-docs-text">No doctors available matching your search.</div>
+              <div className="portal-empty-inline">
+                <p className="empty-apt-title">No doctors found</p>
+                <span className="empty-apt-desc">
+                  {searchDoctor
+                    ? `No doctors matched "${searchDoctor}".`
+                    : 'No doctors are currently available in this department.'}
+                </span>
+              </div>
             ) : (
               paginatedDoctors.map((doc) => {
                 const initial = doc.name.replace('Dr. ', '').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'DR';
@@ -558,18 +565,17 @@ export default function PatientPortalView() {
             )}
           </div>
 
-          {filteredDoctors.length > docLimit && (
-            <div className="portal-pagination-wrap">
-              <Pagination
-                page={docPage}
-                totalPages={totalDocPages}
-                total={filteredDoctors.length}
-                limit={docLimit}
-                onPageChange={setDocPage}
-                itemName="doctors"
-              />
-            </div>
-          )}
+          <div className="portal-pagination-wrap">
+            <Pagination
+              page={docPage}
+              totalPages={totalDocPages}
+              total={filteredDoctors.length}
+              limit={docLimit}
+              onPageChange={setDocPage}
+              itemName="doctors"
+              showEmpty
+            />
+          </div>
         </div>
         )}
 
@@ -643,44 +649,21 @@ export default function PatientPortalView() {
           </div>
 
           {/* List of Visits */}
-          <div className="portal-visits-list">
+          <div className="portal-visits-list portal-records-box">
             {paginatedAppointments.length === 0 ? (
-              <div className="portal-empty-appointments-card">
-                <div className="empty-apt-icon-box">📅</div>
-                <h4 className="empty-apt-title">
+              <div className="portal-empty-inline">
+                <p className="empty-apt-title">
                   {searchAptDoctor ? 'No matching appointments' : `No ${appointmentFilter.toLowerCase()} appointments`}
-                </h4>
-                <p className="empty-apt-desc">
+                </p>
+                <span className="empty-apt-desc">
                   {searchAptDoctor
                     ? `No appointment records found matching "${searchAptDoctor}".`
                     : appointmentFilter === 'UPCOMING'
-                    ? "You don't have any upcoming visits scheduled right now. Search doctors to book a consultation."
+                    ? "You don't have any upcoming visits scheduled right now."
                     : appointmentFilter === 'CANCELLED'
                     ? 'No cancelled appointments on record.'
                     : 'You have not booked any appointments yet.'}
-                </p>
-                {searchAptDoctor ? (
-                  <button
-                    type="button"
-                    className="btn-empty-clear-search"
-                    onClick={() => {
-                      setSearchAptDoctor('');
-                      setAptPage(1);
-                    }}
-                  >
-                    Clear Doctor Search
-                  </button>
-                ) : (
-                  currentTab === 'my' && (
-                    <button
-                      type="button"
-                      className="btn-empty-book-visit"
-                      onClick={() => setSearchParams({ tab: 'book' })}
-                    >
-                      + Book a Visit Now
-                    </button>
-                  )
-                )}
+                </span>
               </div>
             ) : (
               paginatedAppointments.map((apt) => {
@@ -745,18 +728,17 @@ export default function PatientPortalView() {
             )}
           </div>
 
-          {displayedAppointments.length > 0 && (
-            <div className="portal-pagination-wrap">
-              <Pagination
-                page={aptPage}
-                totalPages={totalAptPages}
-                total={displayedAppointments.length}
-                limit={aptLimit}
-                onPageChange={setAptPage}
-                itemName="visits"
-              />
-            </div>
-          )}
+          <div className="portal-pagination-wrap">
+            <Pagination
+              page={aptPage}
+              totalPages={totalAptPages}
+              total={displayedAppointments.length}
+              limit={aptLimit}
+              onPageChange={setAptPage}
+              itemName="visits"
+              showEmpty
+            />
+          </div>
         </div>
         )}
       </div>

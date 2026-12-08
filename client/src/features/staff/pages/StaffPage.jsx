@@ -135,7 +135,12 @@ export default function StaffPage() {
           type="text"
           placeholder="Search staff by name or email..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearch(val);
+            setPage(1);
+            fetchStaff(val, 1, limit);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               setPage(1);
@@ -165,8 +170,6 @@ export default function StaffPage() {
 
       {loading && staff.length === 0 ? (
         <Loader />
-      ) : staff.length === 0 ? (
-        <p style={{ color: '#64748b' }}>No staff members found.</p>
       ) : (
         <div className={`reception-table-card ${isFiltering ? 'filtering' : ''}`} style={{ minHeight: '480px' }}>
           {isFiltering && (
@@ -174,7 +177,33 @@ export default function StaffPage() {
               <div className="filter-progress-indeterminate"></div>
             </div>
           )}
-          <div ref={tableWrapRef} className="reception-table-wrap" style={{ minHeight: '380px' }}>
+          {staff.length === 0 ? (
+            <div className="doc-empty-state" style={{ minHeight: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+              <p>{search.trim() ? `No staff members found matching "${search}".` : 'No staff members found.'}</p>
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                    fetchStaff('', 1, limit);
+                  }}
+                  style={{
+                    marginTop: '0.5rem',
+                    background: 'none',
+                    border: 'none',
+                    color: '#0f766e',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Clear search filter
+                </button>
+              )}
+            </div>
+          ) : (
+            <div ref={tableWrapRef} className="reception-table-wrap" style={{ minHeight: '380px' }}>
             <table className="reception-queue-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569' }}>
@@ -254,6 +283,7 @@ export default function StaffPage() {
             </table>
             <div className="reception-table-spacer"></div>
           </div>
+          )}
 
           <div className="reception-pagination-wrap" style={{ marginTop: 'auto' }}>
             <Pagination
@@ -261,6 +291,7 @@ export default function StaffPage() {
               totalPages={meta.totalPages}
               total={meta.total}
               limit={limit}
+              showEmpty
               onPageChange={(p) => {
                 setPage(p);
                 fetchStaff(search, p, limit, true);

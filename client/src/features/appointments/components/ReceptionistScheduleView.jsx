@@ -625,10 +625,14 @@ export default function ReceptionistScheduleView() {
         )}
         {loading ? (
           <div className="doc-table-loader">Loading appointments schedule...</div>
-        ) : appointments.length === 0 ? (
-          <div className="doc-empty-state">
+        ) : filteredAppointmentsList.length === 0 ? (
+          <div className="doc-empty-state" style={{ minHeight: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <p>No appointments match the selected filters.</p>
-            <span>Click "+ Book Appointment" to schedule a walk-in patient.</span>
+            <span>
+              {patientSearchQuery
+                ? `No patient bookings found matching "${patientSearchQuery}".`
+                : 'Click "+ Book Appointment" to schedule a walk-in patient.'}
+            </span>
           </div>
         ) : (
           <div ref={tableWrapRef} className="reception-table-wrap">
@@ -709,27 +713,26 @@ export default function ReceptionistScheduleView() {
           </div>
         )}
 
-        {filteredAppointmentsList.length > 0 && (
-          <div className="reception-pagination-wrap">
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              total={filteredAppointmentsList.length}
-              limit={limit}
-              onPageChange={(newPage) => {
-                setPage(newPage);
-                if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
-              }}
-              onLimitChange={(newLimit) => {
-                setLimit(newLimit);
-                dataCache.setLimit('appointments', newLimit);
-                setPage(1);
-                if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
-              }}
-              itemName="appointments"
-            />
-          </div>
-        )}
+        <div className="reception-pagination-wrap">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={filteredAppointmentsList.length}
+            limit={limit}
+            onPageChange={(newPage) => {
+              setPage(newPage);
+              if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
+            }}
+            onLimitChange={(newLimit) => {
+              setLimit(newLimit);
+              dataCache.setLimit('appointments', newLimit);
+              setPage(1);
+              if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
+            }}
+            itemName="appointments"
+            showEmpty
+          />
+        </div>
       </div>
 
       {/* Book Appointment Modal */}

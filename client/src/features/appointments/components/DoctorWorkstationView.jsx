@@ -1129,9 +1129,13 @@ export default function DoctorWorkstationView() {
           {loading ? (
             <div className="doc-table-loader">Loading consultation encounters...</div>
           ) : filteredAppointmentsList.length === 0 ? (
-            <div className="doc-empty-state">
+            <div className="doc-empty-state" style={{ minHeight: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <p>No appointments match the selected filters.</p>
-              <span>Patient bookings assigned to you will appear here.</span>
+              <span>
+                {patientSearchQuery
+                  ? `No patient bookings found matching "${patientSearchQuery}".`
+                  : 'Patient bookings assigned to you will appear here.'}
+              </span>
             </div>
           ) : (
             <div ref={tableWrapRef} className="reception-table-wrap">
@@ -1259,26 +1263,25 @@ export default function DoctorWorkstationView() {
             </div>
           )}
 
-          {filteredAppointmentsList.length > 0 && (
-            <div className="reception-pagination-wrap">
-              <Pagination
-                page={docAptPage}
-                totalPages={totalDocAptPages}
-                total={filteredAppointmentsList.length}
-                limit={docAptLimit}
-                onPageChange={(newPage) => {
-                  setDocAptPage(newPage);
-                  if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
-                }}
-                onLimitChange={(newLimit) => {
-                  setDocAptLimit(newLimit);
-                  setDocAptPage(1);
-                  if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
-                }}
-                itemName="appointments"
-              />
-            </div>
-          )}
+          <div className="reception-pagination-wrap">
+            <Pagination
+              page={docAptPage}
+              totalPages={totalDocAptPages}
+              total={filteredAppointmentsList.length}
+              limit={docAptLimit}
+              onPageChange={(newPage) => {
+                setDocAptPage(newPage);
+                if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
+              }}
+              onLimitChange={(newLimit) => {
+                setDocAptLimit(newLimit);
+                setDocAptPage(1);
+                if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
+              }}
+              itemName="appointments"
+              showEmpty
+            />
+          </div>
         </div>
       )}
 

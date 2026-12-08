@@ -10,11 +10,12 @@ export default function Pagination({
   onLimitChange,
   itemName = 'records',
   pageSizeOptions = [5, 10],
+  showEmpty = false,
 }) {
-  if (total <= 0) return null;
+  if (total <= 0 && !showEmpty) return null;
 
-  const startRecord = Math.min((page - 1) * limit + 1, total);
-  const endRecord = Math.min(page * limit, total);
+  const startRecord = total <= 0 ? 0 : Math.min((page - 1) * limit + 1, total);
+  const endRecord = total <= 0 ? 0 : Math.min(page * limit, total);
 
   // Generate page numbers with ellipsis
   const getPageNumbers = () => {

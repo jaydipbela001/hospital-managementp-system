@@ -220,32 +220,6 @@ export default function PatientsPage() {
 
       {initialLoading && patients.length === 0 ? (
         <Loader />
-      ) : patients.length === 0 ? (
-        <div style={{ padding: '2.5rem', textAlign: 'center', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-          <p style={{ color: '#64748b', margin: 0, fontSize: '0.95rem' }}>
-            {search.trim() ? `No patient records found matching "${search}".` : 'No patient records found.'}
-          </p>
-          {search.trim() && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                fetchPatients('', true);
-              }}
-              style={{
-                marginTop: '0.5rem',
-                background: 'none',
-                border: 'none',
-                color: '#0f766e',
-                cursor: 'pointer',
-                fontWeight: 600,
-                textDecoration: 'underline',
-              }}
-            >
-              Clear search filter
-            </button>
-          )}
-        </div>
       ) : (
         <div className={`reception-table-card ${isSearching ? 'filtering' : ''}`} style={{ minHeight: '480px' }}>
           {isSearching && (
@@ -253,7 +227,32 @@ export default function PatientsPage() {
               <div className="filter-progress-indeterminate"></div>
             </div>
           )}
-          <div ref={tableWrapRef} className="reception-table-wrap" style={{ minHeight: '380px' }}>
+          {patients.length === 0 ? (
+            <div className="doc-empty-state" style={{ minHeight: '380px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+              <p>{search.trim() ? `No patient records found matching "${search}".` : 'No patient records found.'}</p>
+              {search.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    fetchPatients('', true);
+                  }}
+                  style={{
+                    marginTop: '0.5rem',
+                    background: 'none',
+                    border: 'none',
+                    color: '#0f766e',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Clear search filter
+                </button>
+              )}
+            </div>
+          ) : (
+            <div ref={tableWrapRef} className="reception-table-wrap" style={{ minHeight: '380px' }}>
             <table className="reception-queue-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569' }}>
@@ -307,6 +306,7 @@ export default function PatientsPage() {
             </table>
             <div className="reception-table-spacer"></div>
           </div>
+          )}
 
           <div className="reception-pagination-wrap" style={{ marginTop: 'auto' }}>
             <Pagination
@@ -317,6 +317,7 @@ export default function PatientsPage() {
               onPageChange={handlePageChange}
               onLimitChange={handleLimitChange}
               itemName="patients"
+              showEmpty
             />
           </div>
         </div>
