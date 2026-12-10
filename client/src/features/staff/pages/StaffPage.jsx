@@ -3,8 +3,11 @@ import { toast } from 'react-toastify';
 import apiClient from '../../../services/apiClient';
 import { dataCache } from '../../../services/dataCache';
 import { PageHeader, Button, Input, Select, Modal, Loader, Pagination } from '../../../components/common';
+import { useAuth } from '../../../app/providers/AuthContext';
 
 export default function StaffPage() {
+  const { user } = useAuth();
+  const canManageStaff = ['SUPER_ADMIN', 'HOSPITAL_ADMIN'].includes(user?.role);
   const tableWrapRef = useRef(null);
   const currentLimit = dataCache.getLimit('staff', 5);
   const cachedStaff = dataCache.get(`staff_page_1_${currentLimit}`);
@@ -124,9 +127,11 @@ export default function StaffPage() {
         title="Staff & Doctor Management"
         subtitle="View and manage hospital clinicians, nurses, and operational staff"
         actions={
-          <Button variant="primary" onClick={() => setModalOpen(true)}>
-            + Add Staff Member
-          </Button>
+          canManageStaff ? (
+            <Button variant="primary" onClick={() => setModalOpen(true)}>
+              + Add Staff Member
+            </Button>
+          ) : null
         }
       />
 

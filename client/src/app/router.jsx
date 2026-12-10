@@ -6,6 +6,7 @@ import DashboardPage from '../features/dashboard/pages/DashboardPage';
 import StaffPage from '../features/staff/pages/StaffPage';
 import PatientsPage from '../features/patients/pages/PatientsPage';
 import AppointmentsPage from '../features/appointments/pages/AppointmentsPage';
+import PharmacyPage from '../features/pharmacy/pages/PharmacyPage';
 import ProtectedRoute from './ProtectedRoute';
 
 export function AppRouter() {
@@ -14,11 +15,11 @@ export function AppRouter() {
       {/* Public Auth Route */}
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Focused Protected Routes: Patient, Doctor, Receptionist */}
+      {/* Focused Protected Routes: Patient, Doctor, Receptionist, Pharmacist */}
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute allowedRoles={['RECEPTIONIST', 'DOCTOR', 'PATIENT', 'SUPER_ADMIN', 'HOSPITAL_ADMIN']}>
+          <ProtectedRoute allowedRoles={['RECEPTIONIST', 'DOCTOR', 'PATIENT', 'PHARMACIST', 'SUPER_ADMIN', 'HOSPITAL_ADMIN']}>
             <AdminLayout>
               <DashboardPage />
             </AdminLayout>
@@ -65,6 +66,17 @@ export function AppRouter() {
           <ProtectedRoute allowedRoles={['RECEPTIONIST', 'SUPER_ADMIN', 'HOSPITAL_ADMIN']}>
             <AdminLayout>
               <StaffPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/pharmacy"
+        element={
+          <ProtectedRoute allowedRoles={['PHARMACIST', 'SUPER_ADMIN', 'HOSPITAL_ADMIN']}>
+            <AdminLayout>
+              <PharmacyPage />
             </AdminLayout>
           </ProtectedRoute>
         }

@@ -255,6 +255,11 @@ export default function DoctorWorkstationView() {
   useEffect(() => {
     setDocAptPage(1);
     fetchDoctorAppointments(appointments.length > 0);
+
+    const timer = setInterval(() => {
+      fetchDoctorAppointments(true);
+    }, 30000);
+    return () => clearInterval(timer);
   }, [timeframeFilter, appliedDate, statusFilter]);
 
   const fetchDoctorSchedule = async () => {
@@ -377,13 +382,7 @@ export default function DoctorWorkstationView() {
   };
 
   useEffect(() => {
-    fetchDoctorAppointments();
     fetchDoctorSchedule();
-
-    const timer = setInterval(() => {
-      fetchDoctorAppointments(true);
-    }, 30000);
-    return () => clearInterval(timer);
   }, []);
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -472,8 +471,8 @@ export default function DoctorWorkstationView() {
 
     try {
       setSavingConsultation(true);
-      const fullNote = `DIAGNOSIS: ${diagnosis}\nNOTES: ${clinicalNotes}\nPRESCRIPTIONS: ${prescriptions
-        .filter((p) => p.medicine)
+      const validRx = prescriptions.filter((p) => p.medicine.trim());
+      const fullNote = `DIAGNOSIS: ${diagnosis}\nNOTES: ${clinicalNotes}\nPRESCRIPTIONS: ${validRx
         .map((p) => `${p.medicine} (${p.dosage}, ${p.duration})`)
         .join(', ')}`;
 
@@ -482,12 +481,14 @@ export default function DoctorWorkstationView() {
         body: {
           status: 'COMPLETED',
           note: fullNote,
+          prescriptions: validRx,
         },
       });
       toast.success('Consultation encounter completed and medical records saved.');
       setActiveConsultation(null);
       setClinicalNotes('');
       setDiagnosis('');
+      setPrescriptions([{ medicine: '', dosage: '1-0-1', duration: '5 days' }]);
       fetchDoctorAppointments();
     } catch (err) {
       toast.error(err.message || 'Failed to complete consultation.');
@@ -1204,8 +1205,7 @@ export default function DoctorWorkstationView() {
                             {apt.status === 'IN_PROGRESS' && (
                               <button
                                 type="button"
-                                className="btn-reception-checkin"
-                                style={{ background: '#0284c7', borderColor: '#0284c7' }}
+                                className="btn-continue-rx"
                                 onClick={() => {
                                   setActiveConsultation(apt);
                                   setClinicalNotes(apt.consultationNotes || '');

@@ -3331,6 +3331,24 @@
   color: #ffffff;
 }
 
+.btn-continue-rx {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #0284c7;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.btn-continue-rx:hover {
+  background: #0369a1;
+  border-color: #0369a1;
+}
+
 .btn-reception-cancel {
   padding: 6px 14px;
   border-radius: 6px;
@@ -5520,5 +5538,159 @@
 
   .weekday-status-col {
     align-self: flex-start;
+  }
+}
+
+/* ==========================================================================
+   Clinical Encounter Modal (DoctorWorkstationView)
+   ========================================================================== */
+.clinical-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.patient-medical-banner {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+.patient-medical-banner strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.consultation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.consultation-form .form-field,
+.prescription-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.clinical-modal-body .field-label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.clinical-modal-body .field-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.clinical-modal-body textarea.field-input {
+  resize: vertical;
+  min-height: 96px;
+  line-height: 1.5;
+}
+
+.clinical-modal-body .field-input:focus {
+  border-color: #0d5f50;
+  box-shadow: 0 0 0 3px rgba(13, 95, 80, 0.1);
+}
+
+.rx-row-grid {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn-remove-rx {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #e11d48;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.btn-remove-rx:hover {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.btn-add-rx {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px dashed #0d5f50;
+  background: #f0fdf4;
+  color: #0d5f50;
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-add-rx:hover {
+  background: #dcfce7;
+}
+
+.modal-actions-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.completed-summary-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.completed-summary-box h4 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.summary-notes {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #334155;
+}
+
+@media (max-width: 640px) {
+  .patient-medical-banner,
+  .rx-row-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -98,7 +98,7 @@ export const createStaff = async (req, res, next) => {
       name,
       email: email.toLowerCase(),
       phone,
-      passwordHash: password,
+      passwordHash: await User.hashPassword(password),
       role,
       departmentId: departmentId || null,
       avatarUrl,

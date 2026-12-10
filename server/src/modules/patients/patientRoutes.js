@@ -14,10 +14,10 @@ export const patientRouter = Router();
 
 patientRouter.use(authenticate);
 
-// List patients: clinicians and front desk
+// List patients: clinicians, front desk, and pharmacy
 patientRouter.get(
   "/",
-  authorize("SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"),
+  authorize("SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "PHARMACIST"),
   getPatients
 );
 
@@ -28,10 +28,10 @@ patientRouter.post(
   registerPatient
 );
 
-// View patient profile: clinicians, front desk, and patient self-view (checked in controller)
+// View patient profile: clinicians, front desk, pharmacy, and patient self-view (checked in controller)
 patientRouter.get(
   "/:id",
-  authorize("SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "PATIENT"),
+  authorize("SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "PHARMACIST", "PATIENT"),
   getPatientById
 );
 

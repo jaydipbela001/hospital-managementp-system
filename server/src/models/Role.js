@@ -1,9 +1,12 @@
 import mongoose from "mongoose";
 
 export const ROLES = [
+  "SUPER_ADMIN",
+  "HOSPITAL_ADMIN",
   "PATIENT",
   "DOCTOR",
   "RECEPTIONIST",
+  "PHARMACIST",
 ];
 
 const roleSchema = new mongoose.Schema(

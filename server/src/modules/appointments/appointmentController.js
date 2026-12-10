@@ -5,6 +5,7 @@ import { User } from "../../models/User.js";
 import { DoctorProfile } from "../../models/DoctorProfile.js";
 import { Patient } from "../../models/Patient.js";
 import { Department } from "../../models/Department.js";
+import { Medicine } from "../../models/Medicine.js";
 import { ApiError } from "../../utils/ApiError.js";
 
 // Generates next appointment code e.g. APT-2026-0001
@@ -23,12 +24,23 @@ const generateAppointmentCode = async () => {
 
 export const getAppointments = async (req, res, next) => {
   try {
-    const { doctorId, patientId, status, date, timeframe, page = 1, limit = 50 } = req.query;
+    const { doctorId, patientId, status, pharmacyStatus, date, timeframe, page = 1, limit = 50 } = req.query;
     const filter = {};
 
     if (doctorId) filter.doctorId = doctorId;
     if (patientId) filter.patientId = patientId;
     if (status && status !== "ALL") filter.status = status;
+
+    // Pharmacist only sees completed appointments that have prescriptions
+    if (req.user.role === "PHARMACIST") {
+      filter.status = "COMPLETED";
+      filter.pharmacyStatus =
+        pharmacyStatus && ["PENDING", "DISPENSED"].includes(pharmacyStatus)
+          ? pharmacyStatus
+          : { $in: ["PENDING", "DISPENSED"] };
+    } else if (pharmacyStatus && pharmacyStatus !== "ALL") {
+      filter.pharmacyStatus = pharmacyStatus;
+    }
 
     // Doctor can only see their own appointments unless Admin/Receptionist
     if (req.user.role === "DOCTOR") {
@@ -489,6 +501,19 @@ export const updateAppointmentStatus = async (req, res, next) => {
     if (status === "COMPLETED") {
       updates.completedAt = new Date();
       if (note) updates.consultationNotes = note;
+      if (Array.isArray(req.body.prescriptions)) {
+        const validRx = req.body.prescriptions
+          .filter((p) => p && String(p.medicine || "").trim())
+          .map((p) => ({
+            medicine: String(p.medicine).trim(),
+            dosage: String(p.dosage || "").trim(),
+            duration: String(p.duration || "").trim(),
+          }));
+        if (validRx.length > 0) {
+          updates.prescriptions = validRx;
+          updates.pharmacyStatus = "PENDING";
+        }
+      }
     }
     if (status === "CANCELLED" || status === "REJECTED") {
       updates.cancelledAt = new Date();
@@ -689,6 +714,51 @@ export const rescheduleAppointment = async (req, res, next) => {
       success: true,
       message: "Appointment rescheduled successfully.",
       data: populated,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const dispensePrescription = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const appointment = await Appointment.findById(id);
+    if (!appointment) throw new ApiError(404, "Appointment not found.");
+    if (appointment.status !== "COMPLETED" || appointment.pharmacyStatus === "NONE") {
+      throw new ApiError(400, "No active prescription found for this appointment.");
+    }
+    if (appointment.pharmacyStatus === "DISPENSED") {
+      throw new ApiError(400, "Prescription already dispensed.");
+    }
+
+    const updated = await Appointment.findByIdAndUpdate(
+      id,
+      {
+        pharmacyStatus: "DISPENSED",
+        dispensedAt: new Date(),
+        dispensedBy: req.user.id || req.user._id,
+      },
+      { new: true }
+    )
+      .populate("patientId", "name patientCode phone email")
+      .populate("doctorId", "name email")
+      .populate("departmentId", "name code");
+
+    // Best-effort stock decrement for any prescribed medicine tracked in inventory
+    for (const rx of appointment.prescriptions || []) {
+      if (!rx?.medicine) continue;
+      const escaped = String(rx.medicine).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      await Medicine.updateOne(
+        { name: new RegExp(`^${escaped}$`, "i"), stock: { $gt: 0 } },
+        { $inc: { stock: -1 } }
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Prescription dispensed successfully.",
+      data: updated,
     });
   } catch (err) {
     next(err);

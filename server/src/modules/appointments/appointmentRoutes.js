@@ -9,6 +9,7 @@ import {
   getDoctorSchedule,
   updateDoctorSchedule,
   rescheduleAppointment,
+  dispensePrescription,
 } from "./appointmentController.js";
 
 export const appointmentRouter = Router();
@@ -48,6 +49,13 @@ appointmentRouter.patch(
   "/:id/status",
   authorize("SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "DOCTOR", "PATIENT"),
   updateAppointmentStatus
+);
+
+// Dispense prescribed medicines (Hospital Pharmacy)
+appointmentRouter.patch(
+  "/:id/dispense",
+  authorize("PHARMACIST", "SUPER_ADMIN", "HOSPITAL_ADMIN"),
+  dispensePrescription
 );
 
 export default appointmentRouter;

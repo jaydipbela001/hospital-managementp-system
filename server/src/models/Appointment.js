@@ -105,6 +105,31 @@ const appointmentSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    prescriptions: {
+      type: [
+        {
+          medicine: { type: String, trim: true, required: true },
+          dosage: { type: String, trim: true, default: "" },
+          duration: { type: String, trim: true, default: "" },
+        },
+      ],
+      default: [],
+    },
+    pharmacyStatus: {
+      type: String,
+      enum: ["NONE", "PENDING", "DISPENSED"],
+      default: "NONE",
+      index: true,
+    },
+    dispensedAt: {
+      type: Date,
+      default: null,
+    },
+    dispensedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     cancelledAt: {
       type: Date,
       default: null,

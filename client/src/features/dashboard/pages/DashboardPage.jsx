@@ -83,6 +83,17 @@ export function DashboardPage() {
         { label: 'Open Patient Portal', path: '/appointments', icon: '🩺', desc: 'Book consultations & view visits' },
       ],
     },
+    PHARMACIST: {
+      kicker: 'Hospital Medical & Pharmacy',
+      title: `Welcome, ${user?.name || 'Pharmacist'}`,
+      subtitle: 'Review doctor-prescribed medicines and dispense prescriptions to patients.',
+      kpis: [
+        { label: 'Dispensary', value: 'Active', badge: 'In-House', help: 'Linked to doctor prescriptions' },
+      ],
+      actions: [
+        { label: 'Open Pharmacy Queue', path: '/pharmacy', icon: '💊', desc: 'View pending & dispensed prescriptions' },
+      ],
+    },
     SUPER_ADMIN: {
       kicker: 'Hospital Operations',
       title: 'Hospital Core Operations Console',
@@ -98,7 +109,7 @@ export function DashboardPage() {
     },
   };
 
-  const current = roleConfig[role] || roleConfig.DOCTOR;
+  const current = roleConfig[role] || (role === 'HOSPITAL_ADMIN' ? roleConfig.SUPER_ADMIN : roleConfig.DOCTOR);
 
   return (
     <div className="dashboard-page-container">

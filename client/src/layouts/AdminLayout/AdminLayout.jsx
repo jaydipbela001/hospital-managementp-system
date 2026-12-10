@@ -44,10 +44,14 @@ export function AdminLayout({ children }) {
 
   const navItems = [
     { label: 'Dashboard', path: '/dashboard', icon: '📊', roles: ['ALL'] },
-    { label: 'Appointments', path: '/appointments', icon: '📅', roles: ['RECEPTIONIST', 'DOCTOR'] },
-    { label: 'Patients', path: '/patients', icon: '🏥', roles: ['RECEPTIONIST', 'DOCTOR'] },
-    { label: 'Doctors & Staff', path: '/doctors', icon: '👨‍⚕️', roles: ['RECEPTIONIST'] },
+    { label: 'Appointments', path: '/appointments', icon: '📅', roles: ['RECEPTIONIST', 'DOCTOR', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
+    { label: 'Patients', path: '/patients', icon: '🏥', roles: ['RECEPTIONIST', 'DOCTOR', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
+    { label: 'Doctors & Staff', path: '/doctors', icon: '👨‍⚕️', roles: ['RECEPTIONIST', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
     { label: 'My Schedule', path: '/schedule', icon: '⏰', roles: ['DOCTOR'] },
+    { label: 'Pharmacy', path: '/pharmacy', icon: '💊', roles: ['SUPER_ADMIN', 'HOSPITAL_ADMIN'] },
+    { label: 'Prescriptions', path: '/pharmacy', icon: '💊', roles: ['PHARMACIST'] },
+    { label: 'Medicine Stock', path: '/pharmacy?tab=stock', icon: '📦', roles: ['PHARMACIST'] },
+    { label: 'Patient Billing', path: '/pharmacy?tab=billing', icon: '🧾', roles: ['PHARMACIST'] },
   ];
 
   // Filter navigation items by current user role
