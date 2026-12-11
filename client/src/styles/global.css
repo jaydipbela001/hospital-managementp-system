@@ -119,6 +119,18 @@ select option {
   font-weight: 500 !important;
 }
 
+/* Remove default browser spinner arrows from all number inputs */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 select option:checked {
   background-color: #f0fdf4 !important;
   color: #0d5f50 !important;

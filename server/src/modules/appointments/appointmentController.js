@@ -112,7 +112,7 @@ export const getAvailableSlots = async (req, res, next) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const { doctorId, date } = req.query;
     if (!doctorId || !date) {
-      throw new ApiError(400, "doctorId and date (YYYY-MM-DD) are required.");
+      throw new ApiError(400, "Doctor and date are required.");
     }
 
     // Parse date components safely in local time
@@ -241,7 +241,7 @@ export const createAppointment = async (req, res, next) => {
       : [];
 
     if (!doctorId || rawSlots.length === 0) {
-      throw new ApiError(400, "doctorId and at least one appointment time slot are required.");
+      throw new ApiError(400, "Doctor and at least one appointment time slot are required.");
     }
 
     // Resolve patient: if patient role, find or create their patient profile automatically
@@ -265,7 +265,7 @@ export const createAppointment = async (req, res, next) => {
     }
 
     if (!resolvedPatientId) {
-      throw new ApiError(400, "patientId is required.");
+      throw new ApiError(400, "Patient selection is required.");
     }
 
     // Verify doctor exists and has role DOCTOR

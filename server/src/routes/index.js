@@ -6,6 +6,7 @@ import { appointmentRouter } from "../modules/appointments/appointmentRoutes.js"
 import { departmentRouter } from "../modules/departments/departmentRoutes.js";
 import { medicineRouter } from "../modules/medicines/medicineRoutes.js";
 import { billingRouter } from "../modules/billing/billingRoutes.js";
+import { admissionRouter } from "../modules/admissions/admissionRoutes.js";
 
 export const apiRouter = Router();
 
@@ -16,6 +17,7 @@ apiRouter.use("/appointments", appointmentRouter);
 apiRouter.use("/departments", departmentRouter);
 apiRouter.use("/medicines", medicineRouter);
 apiRouter.use("/billing", billingRouter);
+apiRouter.use("/admissions", admissionRouter);
 
 apiRouter.get("/", (_req, res) => {
   res.status(200).json({

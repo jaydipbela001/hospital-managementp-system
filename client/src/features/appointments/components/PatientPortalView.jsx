@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import apiClient from '../../../services/apiClient';
 import { dataCache } from '../../../services/dataCache';
 import { useAuth } from '../../../app/providers/AuthContext';
-import { Modal, Button, Pagination, ConfirmDialog } from '../../../components/common';
+import { Modal, Button, Pagination, ConfirmDialog, Badge } from '../../../components/common';
+import InvoicePrintView from '../../pharmacy/components/InvoicePrintView';
 import '../pages/AppointmentsPage.css';
 
 const formatTimeRange = (startAt, endAt) => {
@@ -29,6 +30,7 @@ export default function PatientPortalView() {
   const currentTab = (searchParams.get('tab') || 'dashboard').toLowerCase();
   const showBook = currentTab === 'dashboard' || currentTab === 'book';
   const showAppointments = currentTab === 'dashboard' || currentTab === 'my';
+  const showBills = currentTab === 'bills';
 
   const cachedDepts = dataCache.getStatic('departments_list');
   const cachedDocs = dataCache.getStatic('doctors_list');
@@ -37,6 +39,11 @@ export default function PatientPortalView() {
   const [departments, setDepartments] = useState(cachedDepts || []);
   const [doctors, setDoctors] = useState(cachedDocs || []);
   const [myAppointments, setMyAppointments] = useState(cachedApts || []);
+  const [myBills, setMyBills] = useState([]);
+  const [billStatusFilter, setBillStatusFilter] = useState('ALL');
+  const [billSearch, setBillSearch] = useState('');
+  const [billPage, setBillPage] = useState(1);
+  const [viewBill, setViewBill] = useState(null);
   const [loading, setLoading] = useState(!cachedApts && !cachedDocs);
 
   // Filters & State
@@ -89,9 +96,10 @@ export default function PatientPortalView() {
         cachedDeptsLocal ? Promise.resolve({ data: cachedDeptsLocal }) : apiClient('/departments').catch(() => ({ data: [] })),
         cachedDocsLocal ? Promise.resolve({ data: cachedDocsLocal }) : apiClient('/staff?role=DOCTOR').catch(() => ({ data: [] })),
         apiClient('/appointments').catch(() => ({ data: [] })),
+        apiClient('/billing?limit=50').catch(() => ({ data: [] })),
       ];
 
-      const [deptRes, docRes, aptRes] = await Promise.all(promises);
+      const [deptRes, docRes, aptRes, billRes] = await Promise.all(promises);
 
       const deptData = deptRes.data || [];
       const docData = docRes.data || [];
@@ -100,6 +108,7 @@ export default function PatientPortalView() {
       setDepartments(deptData);
       setDoctors(docData);
       setMyAppointments(aptData);
+      setMyBills(billRes.data || []);
 
       dataCache.set('departments_list', deptData);
       dataCache.set('doctors_list', docData);
@@ -360,7 +369,9 @@ export default function PatientPortalView() {
         <div className="hero-text-block">
           <h1 className="hero-greeting-title">Good morning, {firstName}</h1>
           <p className="hero-greeting-sub">
-            Find a specialist, pick a free slot and keep track of every visit here.
+            {showBills
+              ? 'View your pharmacy invoices, payment status, and download A4 receipts.'
+              : 'Find a specialist, pick a free slot and keep track of every visit here.'}
           </p>
         </div>
 
@@ -384,44 +395,98 @@ export default function PatientPortalView() {
       </div>
 
       {/* 3 Metric Summary Cards */}
-      <div className="portal-metrics-row">
-        <div
-          className="portal-metric-card"
-          onClick={() => { setAppointmentFilter('ALL'); setAptPage(1); }}
-          style={{ cursor: 'pointer' }}
-          title="Show all visits"
-        >
-          <div className="portal-metric-icon-box visits">📅</div>
-          <div className="portal-metric-content">
-            <span className="metric-number">{myAppointments.length}</span>
-            <span className="metric-label">Total visits</span>
+      {showBills ? (
+        <div className="portal-metrics-row">
+          <div
+            className="portal-metric-card"
+            onClick={() => { setBillStatusFilter('ALL'); setBillPage(1); }}
+            style={{
+              cursor: 'pointer',
+              borderColor: billStatusFilter === 'ALL' ? '#0d5f50' : undefined,
+            }}
+            title="Show all bills"
+          >
+            <div className="portal-metric-icon-box visits">🧾</div>
+            <div className="portal-metric-content">
+              <span className="metric-number">{myBills.length}</span>
+              <span className="metric-label">Total bills</span>
+            </div>
+          </div>
+          <div
+            className="portal-metric-card"
+            onClick={() => { setBillStatusFilter('PAID'); setBillPage(1); }}
+            style={{
+              cursor: 'pointer',
+              borderColor: billStatusFilter === 'PAID' ? '#0d5f50' : undefined,
+            }}
+            title="Show paid bills"
+          >
+            <div className="portal-metric-icon-box upcoming">✓</div>
+            <div className="portal-metric-content">
+              <span className="metric-number">
+                ₹{myBills.filter((b) => b.paymentStatus === 'PAID').reduce((s, b) => s + Number(b.totalAmount || 0), 0).toFixed(0)}
+              </span>
+              <span className="metric-label">Paid</span>
+            </div>
+          </div>
+          <div
+            className="portal-metric-card"
+            onClick={() => { setBillStatusFilter('PENDING'); setBillPage(1); }}
+            style={{
+              cursor: 'pointer',
+              borderColor: billStatusFilter === 'PENDING' ? '#0d5f50' : undefined,
+            }}
+            title="Show pending bills"
+          >
+            <div className="portal-metric-icon-box cancelled">⏳</div>
+            <div className="portal-metric-content">
+              <span className="metric-number">
+                ₹{myBills.filter((b) => b.paymentStatus === 'PENDING').reduce((s, b) => s + Number(b.totalAmount || 0), 0).toFixed(0)}
+              </span>
+              <span className="metric-label">Pending due</span>
+            </div>
           </div>
         </div>
-        <div
-          className="portal-metric-card"
-          onClick={() => { setAppointmentFilter('UPCOMING'); setAptPage(1); }}
-          style={{ cursor: 'pointer' }}
-          title="Show upcoming visits"
-        >
-          <div className="portal-metric-icon-box upcoming">⏱️</div>
-          <div className="portal-metric-content">
-            <span className="metric-number">{upcomingAppointments.length}</span>
-            <span className="metric-label">Upcoming</span>
+      ) : (
+        <div className="portal-metrics-row">
+          <div
+            className="portal-metric-card"
+            onClick={() => { setAppointmentFilter('ALL'); setAptPage(1); }}
+            style={{ cursor: 'pointer' }}
+            title="Show all visits"
+          >
+            <div className="portal-metric-icon-box visits">📅</div>
+            <div className="portal-metric-content">
+              <span className="metric-number">{myAppointments.length}</span>
+              <span className="metric-label">Total visits</span>
+            </div>
+          </div>
+          <div
+            className="portal-metric-card"
+            onClick={() => { setAppointmentFilter('UPCOMING'); setAptPage(1); }}
+            style={{ cursor: 'pointer' }}
+            title="Show upcoming visits"
+          >
+            <div className="portal-metric-icon-box upcoming">⏱️</div>
+            <div className="portal-metric-content">
+              <span className="metric-number">{upcomingAppointments.length}</span>
+              <span className="metric-label">Upcoming</span>
+            </div>
+          </div>
+          <div
+            className="portal-metric-card"
+            onClick={() => { setAppointmentFilter('CANCELLED'); setAptPage(1); }}
+            style={{ cursor: 'pointer' }}
+            title="Show cancelled visits"
+          >
+            <div className="portal-metric-icon-box cancelled">✕</div>
+            <div className="portal-metric-content">
+              <span className="metric-number">{cancelledAppointments.length}</span>
+              <span className="metric-label">Cancelled</span>
+            </div>
           </div>
         </div>
-        <div
-          className="portal-metric-card"
-          onClick={() => { setAppointmentFilter('CANCELLED'); setAptPage(1); }}
-          style={{ cursor: 'pointer' }}
-          title="Show cancelled visits"
-        >
-          <div className="portal-metric-icon-box cancelled">✕</div>
-          <div className="portal-metric-content">
-            <span className="metric-number">{cancelledAppointments.length}</span>
-            <span className="metric-label">Cancelled</span>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Main Section: Dynamic by Tab (Dashboard shows both, Book a visit or My appointments shows single panel) */}
       <div className={`portal-two-column-layout ${currentTab !== 'dashboard' ? 'single-panel' : ''}`}>
@@ -741,6 +806,198 @@ export default function PatientPortalView() {
           </div>
         </div>
         )}
+
+        {/* Column: My Bills */}
+        {showBills && (() => {
+          const billLimit = 8;
+          const filteredBills = myBills.filter((b) => {
+            if (billStatusFilter !== 'ALL' && b.paymentStatus !== billStatusFilter) return false;
+            if (!billSearch.trim()) return true;
+            const q = billSearch.toLowerCase();
+            return (
+              (b.billNumber || '').toLowerCase().includes(q) ||
+              (b.items || []).some((it) => (it.medicineName || '').toLowerCase().includes(q))
+            );
+          });
+          const totalBillPages = Math.ceil(filteredBills.length / billLimit) || 1;
+          const paginatedBills = filteredBills.slice((billPage - 1) * billLimit, billPage * billLimit);
+
+          return (
+            <div className="portal-white-panel">
+              <div style={{ marginBottom: '14px' }}>
+                <h2 className="panel-heading" style={{ marginBottom: '2px' }}>My pharmacy bills</h2>
+                <p className="panel-subheading" style={{ margin: 0 }}>
+                  View your hospital pharmacy invoices and download A4 receipts.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                  marginBottom: '16px',
+                }}
+              >
+                <div className="portal-search-wrap" style={{ flex: '1 1 280px', maxWidth: '460px' }}>
+                  <input
+                    type="text"
+                    placeholder="Search by invoice # or medicine name..."
+                    value={billSearch}
+                    onChange={(e) => {
+                      setBillSearch(e.target.value);
+                      setBillPage(1);
+                    }}
+                    className="doc-search-field"
+                    style={{ width: '100%' }}
+                  />
+                  {billSearch && (
+                    <button
+                      type="button"
+                      className="clear-portal-search-btn"
+                      onClick={() => {
+                        setBillSearch('');
+                        setBillPage(1);
+                      }}
+                      title="Clear search"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                <div className="ribbon-timeframe-pills">
+                  {[
+                    { id: 'ALL', label: 'All' },
+                    { id: 'PAID', label: 'Paid' },
+                    { id: 'PENDING', label: 'Pending' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`ribbon-tf-btn ${billStatusFilter === t.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setBillStatusFilter(t.id);
+                        setBillPage(1);
+                      }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {paginatedBills.length === 0 ? (
+                <div
+                  className="portal-empty-card"
+                  style={{
+                    minHeight: '220px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    padding: '28px 16px',
+                    background: '#f8fafc',
+                    borderRadius: '12px',
+                    border: '1px dashed #cbd5e1',
+                  }}
+                >
+                  <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🧾</div>
+                  <p style={{ fontWeight: 600, color: '#0f172a', margin: '0 0 4px' }}>
+                    {myBills.length === 0 ? 'No pharmacy bills yet' : 'No matching bills found'}
+                  </p>
+                  <span style={{ fontSize: '0.86rem', color: '#64748b' }}>
+                    {myBills.length === 0
+                      ? 'Invoices created by the hospital pharmacy for your visits will appear here.'
+                      : 'Try clearing your search or switching the status filter.'}
+                  </span>
+                </div>
+              ) : (
+                <div className="reception-table-wrap">
+                  <table className="reception-queue-table">
+                    <thead>
+                      <tr>
+                        <th>Date &amp; Invoice #</th>
+                        <th>Items</th>
+                        <th>Method</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedBills.map((bill) => {
+                        const billItems = bill.items || [];
+                        const first = billItems[0];
+                        const extra = billItems.length - 1;
+                        const dateStr = bill.createdAt
+                          ? new Date(bill.createdAt).toLocaleDateString('en-GB', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '';
+                        return (
+                          <tr key={bill._id} className="smooth-table-row">
+                            <td>
+                              <div className="apt-table-date">{dateStr}</div>
+                              <div className="apt-table-time">{bill.billNumber}</div>
+                            </td>
+                            <td>
+                              {first ? (
+                                <span>
+                                  <strong>{first.medicineName}</strong> × {first.quantity}
+                                  {extra > 0 ? ` (+${extra} more)` : ''}
+                                </span>
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td>
+                              <span className="dept-pill">{bill.paymentMethod}</span>
+                            </td>
+                            <td>
+                              <strong>₹{Number(bill.totalAmount || 0).toFixed(2)}</strong>
+                            </td>
+                            <td>
+                              <Badge variant={bill.paymentStatus === 'PAID' ? 'success' : 'warning'}>
+                                {bill.paymentStatus}
+                              </Badge>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                className="btn-reception-checkin"
+                                onClick={() => setViewBill(bill)}
+                              >
+                                View / Print
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="portal-pagination-wrap">
+                <Pagination
+                  page={billPage}
+                  totalPages={totalBillPages}
+                  total={filteredBills.length}
+                  limit={billLimit}
+                  onPageChange={setBillPage}
+                  itemName="bills"
+                  showEmpty
+                />
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Reschedule Modal */}
@@ -935,6 +1192,68 @@ export default function PatientPortalView() {
           </div>
         </div>
       )}
+
+      {viewBill && (
+        <Modal
+          isOpen={Boolean(viewBill)}
+          onClose={() => setViewBill(null)}
+          title={`Invoice • ${viewBill.billNumber}`}
+          size="medium"
+        >
+          <div className="clinical-modal-body">
+            <table className="reception-queue-table" style={{ marginBottom: '12px' }}>
+              <thead>
+                <tr>
+                  <th>Medicine</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th style={{ textAlign: 'right' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(viewBill.items || []).map((it, idx) => (
+                  <tr key={idx}>
+                    <td>{it.medicineName}</td>
+                    <td>{it.quantity}</td>
+                    <td>₹{Number(it.unitPrice || 0).toFixed(2)}</td>
+                    <td style={{ textAlign: 'right' }}>₹{Number(it.total || 0).toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '10px', fontSize: '0.9rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <span>Subtotal</span>
+                <span>₹{Number(viewBill.subtotal || 0).toFixed(2)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <span>Discount{viewBill.discountPercent ? ` (${viewBill.discountPercent}%)` : ''}</span>
+                <span>-₹{Number(viewBill.discount || 0).toFixed(2)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <span>GST / Tax{viewBill.taxPercent ? ` (${viewBill.taxPercent}%)` : ''}</span>
+                <span>+₹{Number(viewBill.tax || 0).toFixed(2)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1.05rem', color: '#0d5f50' }}>
+                <span>Total Amount</span>
+                <span>₹{Number(viewBill.totalAmount || 0).toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="modal-actions-footer" style={{ marginTop: '16px' }}>
+              <Button variant="neutral" onClick={() => setViewBill(null)}>
+                Close
+              </Button>
+              <Button variant="primary" onClick={() => window.print()}>
+                Print Invoice
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      <InvoicePrintView bill={viewBill} />
     </div>
   );
 }

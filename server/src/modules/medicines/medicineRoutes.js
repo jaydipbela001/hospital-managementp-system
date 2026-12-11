@@ -4,6 +4,7 @@ import { authorize } from "../../middleware/authorize.js";
 import {
   getMedicines,
   createMedicine,
+  bulkImportMedicines,
   updateMedicineStock,
 } from "./medicineController.js";
 
@@ -21,6 +22,12 @@ medicineRouter.post(
   "/",
   authorize("PHARMACIST", "SUPER_ADMIN", "HOSPITAL_ADMIN"),
   createMedicine
+);
+
+medicineRouter.post(
+  "/bulk-import",
+  authorize("PHARMACIST", "SUPER_ADMIN", "HOSPITAL_ADMIN"),
+  bulkImportMedicines
 );
 
 medicineRouter.patch(

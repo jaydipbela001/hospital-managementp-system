@@ -14,7 +14,7 @@ export const authorize = (...allowedRoles) => {
       return next();
     }
 
-    return next(new ApiError(403, `Access forbidden. Role '${req.user.role}' is not authorized.`));
+    return next(new ApiError(403, "You do not have permission to perform this action."));
   };
 };
 

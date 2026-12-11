@@ -64,7 +64,7 @@ export const login = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: "Logged in successfully",
+    message: "Signed in successfully.",
     data: {
       user: {
         id: user._id.toString(),
@@ -94,7 +94,7 @@ export const logout = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: "Logged out successfully",
+    message: "Signed out successfully.",
     data: null,
   });
 });
@@ -163,7 +163,7 @@ export const registerPatient = asyncHandler(async (req, res) => {
 
   return res.status(201).json({
     success: true,
-    message: "Patient account registered successfully",
+    message: "Patient registered successfully.",
     data: {
       user: {
         id: newUser._id.toString(),
@@ -184,7 +184,7 @@ export const getMe = asyncHandler(async (req, res) => {
   const userId = req.user?.id || req.body?.userId || req.query?.userId;
 
   if (!userId) {
-    throw new ApiError(401, "Unauthorized. User ID is required.");
+    throw new ApiError(401, "Authentication required. Please sign in.");
   }
 
   // 2. Find user inside database
@@ -192,13 +192,13 @@ export const getMe = asyncHandler(async (req, res) => {
 
   // 3. If user not found, throw error
   if (!user) {
-    throw new ApiError(404, "User not found in system.");
+    throw new ApiError(404, "User account not found.");
   }
 
   // 4. Return clean structured response
   return res.status(200).json({
     success: true,
-    message: "Current user profile fetched successfully",
+    message: "User profile retrieved successfully.",
     data: {
       user: {
         id: user._id.toString(),

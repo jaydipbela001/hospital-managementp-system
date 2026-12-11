@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import './CustomSelect.css';
 
 export function CustomSelect({
@@ -14,12 +15,30 @@ export function CustomSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [menuStyle, setMenuStyle] = useState({});
   const wrapperRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const searchInputRef = useRef(null);
+
+  const updateMenuPosition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    setMenuStyle({
+      position: 'fixed',
+      top: `${rect.bottom + 4}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      right: 'auto',
+      zIndex: 2000,
+    });
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+      const inWrapper = wrapperRef.current?.contains(event.target);
+      const inMenu = menuRef.current?.contains(event.target);
+      if (!inWrapper && !inMenu) {
         setIsOpen(false);
       }
     }
@@ -28,13 +47,21 @@ export function CustomSelect({
   }, []);
 
   useEffect(() => {
-    if (isOpen && searchable && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-    if (!isOpen) {
+    if (isOpen) {
+      updateMenuPosition();
+      window.addEventListener('resize', updateMenuPosition);
+      window.addEventListener('scroll', updateMenuPosition, true);
+      if (searchable && searchInputRef.current) {
+        searchInputRef.current.focus();
+      }
+    } else {
       setSearchTerm('');
     }
-  }, [isOpen, searchable]);
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+  }, [isOpen, searchable, updateMenuPosition]);
 
   const selectedOption = options.find((opt) => opt.value === value);
 
@@ -60,6 +87,7 @@ export function CustomSelect({
       )}
 
       <button
+        ref={triggerRef}
         type="button"
         className={`custom-select-trigger ${isOpen ? 'is-open' : ''} ${!selectedOption ? 'is-placeholder' : ''}`}
         onClick={() => !disabled && setIsOpen(!isOpen)}
@@ -94,8 +122,9 @@ export function CustomSelect({
         </svg>
       </button>
 
-      {isOpen && (
-        <div className="custom-select-menu">
+      {isOpen &&
+        createPortal(
+          <div ref={menuRef} className="custom-select-menu" style={menuStyle}>
           {searchable && (
             <div className="custom-select-search-box">
               <svg
@@ -170,7 +199,8 @@ export function CustomSelect({
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {error && <p className="custom-select-error">{error}</p>}

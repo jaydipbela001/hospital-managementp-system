@@ -13,7 +13,7 @@ billingRouter.use(authenticate);
 
 billingRouter.get(
   "/",
-  authorize("PHARMACIST", "SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST"),
+  authorize("PHARMACIST", "SUPER_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "PATIENT"),
   getBills
 );
 

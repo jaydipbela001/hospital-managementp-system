@@ -29,7 +29,7 @@ export async function apiClient(endpoint, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const errorMsg = data?.message || `Request failed with status ${response.status}`;
+    const errorMsg = data?.message || 'Unable to complete the request. Please try again.';
     const error = new Error(errorMsg);
     error.status = response.status;
     error.data = data;

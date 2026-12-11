@@ -27,7 +27,20 @@ export const getBills = async (req, res, next) => {
     if (paymentStatus && ["PAID", "PENDING"].includes(paymentStatus)) {
       filter.paymentStatus = paymentStatus;
     }
-    if (patientId) {
+
+    if (req.user?.role === "PATIENT") {
+      const ownPatient = await Patient.findOne({
+        userId: req.user.id || req.user._id,
+      }).select("_id");
+      if (!ownPatient) {
+        return res.status(200).json({
+          success: true,
+          data: [],
+          meta: { page: 1, limit: 50, total: 0, totalPages: 1 },
+        });
+      }
+      filter.patientId = ownPatient._id;
+    } else if (patientId) {
       filter.patientId = patientId;
     }
     if (search && search.trim()) {
@@ -40,6 +53,8 @@ export const getBills = async (req, res, next) => {
 
       filter.$or = [
         { billNumber: regex },
+        { "walkInPatient.name": regex },
+        { "walkInPatient.phone": regex },
         ...(patientIds.length > 0 ? [{ patientId: { $in: patientIds } }] : []),
       ];
     }
@@ -50,7 +65,7 @@ export const getBills = async (req, res, next) => {
 
     const [bills, total] = await Promise.all([
       PharmacyBill.find(filter)
-        .populate("patientId", "name phone patientCode gender")
+        .populate("patientId", "name phone patientCode gender dateOfBirth address")
         .populate("createdBy", "name")
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -77,22 +92,37 @@ export const createBill = async (req, res, next) => {
   const deductedItems = [];
   try {
     const {
-      patientId,
+      patientId = null,
+      walkInPatient = null,
       appointmentId = null,
       items,
       discount = 0,
+      discountPercent,
       tax = 0,
+      taxPercent,
       paymentMethod = "CASH",
       paymentStatus = "PAID",
       notes = "",
     } = req.body;
 
-    if (!patientId) {
-      throw new ApiError(400, "Patient selection is required.");
-    }
-    const patient = await Patient.findById(patientId).select("_id name");
-    if (!patient) {
-      throw new ApiError(404, "Selected patient not found.");
+    let patient = null;
+    let normalizedWalkIn = { name: "", phone: "", gender: "OTHER" };
+
+    if (patientId) {
+      patient = await Patient.findById(patientId).select("_id name");
+      if (!patient) {
+        throw new ApiError(404, "Selected patient not found.");
+      }
+    } else if (walkInPatient && String(walkInPatient.name || "").trim()) {
+      normalizedWalkIn = {
+        name: String(walkInPatient.name).trim(),
+        phone: String(walkInPatient.phone || "").trim(),
+        gender: ["MALE", "FEMALE", "OTHER"].includes(walkInPatient.gender)
+          ? walkInPatient.gender
+          : "OTHER",
+      };
+    } else {
+      throw new ApiError(400, "Please select a patient or enter walk-in patient name.");
     }
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -161,30 +191,52 @@ export const createBill = async (req, res, next) => {
     const subtotal = Number(
       normalizedItems.reduce((sum, i) => sum + i.total, 0).toFixed(2)
     );
-    const safeDiscount = Math.min(
-      subtotal,
-      Math.max(0, Number(discount || 0))
-    );
-    const safeTax = Math.max(0, Number(tax || 0));
+    const safeDiscountPct =
+      discountPercent !== undefined
+        ? Math.min(100, Math.max(0, Number(discountPercent || 0)))
+        : 0;
+    const safeDiscount =
+      discountPercent !== undefined
+        ? Number(((subtotal * safeDiscountPct) / 100).toFixed(2))
+        : Math.min(subtotal, Math.max(0, Number(discount || 0)));
+
+    const taxableAmount = Math.max(0, Number((subtotal - safeDiscount).toFixed(2)));
+    const safeTaxPct =
+      taxPercent !== undefined
+        ? Math.min(100, Math.max(0, Number(taxPercent || 0)))
+        : 0;
+    const safeTax =
+      taxPercent !== undefined
+        ? Number(((taxableAmount * safeTaxPct) / 100).toFixed(2))
+        : Math.max(0, Number(tax || 0));
+
     const totalAmount = Math.max(
       0,
-      Number((subtotal - safeDiscount + safeTax).toFixed(2))
+      Number((taxableAmount + safeTax).toFixed(2))
     );
+
+    const createdBy = req.user?.id || req.user?._id;
+    if (!createdBy) {
+      throw new ApiError(401, "Authentication required. Please sign in again.");
+    }
 
     const billNumber = await generateBillNumber();
     const bill = await PharmacyBill.create({
       billNumber,
-      patientId: patient._id,
+      patientId: patient ? patient._id : null,
+      walkInPatient: patient ? undefined : normalizedWalkIn,
       appointmentId: appointmentId || null,
       items: normalizedItems,
       subtotal,
+      discountPercent: safeDiscountPct,
       discount: safeDiscount,
+      taxPercent: safeTaxPct,
       tax: safeTax,
       totalAmount,
       paymentMethod,
       paymentStatus,
       notes: String(notes || "").trim(),
-      createdBy: req.user._id,
+      createdBy,
     });
 
     if (appointmentId) {
@@ -195,7 +247,7 @@ export const createBill = async (req, res, next) => {
     }
 
     const populated = await PharmacyBill.findById(bill._id)
-      .populate("patientId", "name phone patientCode gender")
+      .populate("patientId", "name phone patientCode gender dateOfBirth address")
       .populate("createdBy", "name");
 
     res.status(201).json({
@@ -229,7 +281,7 @@ export const updateBillStatus = async (req, res, next) => {
     }
 
     const bill = await PharmacyBill.findByIdAndUpdate(id, update, { new: true })
-      .populate("patientId", "name phone patientCode gender")
+      .populate("patientId", "name phone patientCode gender dateOfBirth address")
       .populate("createdBy", "name");
 
     if (!bill) {

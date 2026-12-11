@@ -46,6 +46,7 @@ export function AdminLayout({ children }) {
     { label: 'Dashboard', path: '/dashboard', icon: '📊', roles: ['ALL'] },
     { label: 'Appointments', path: '/appointments', icon: '📅', roles: ['RECEPTIONIST', 'DOCTOR', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
     { label: 'Patients', path: '/patients', icon: '🏥', roles: ['RECEPTIONIST', 'DOCTOR', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
+    { label: 'Admissions', path: '/admissions', icon: '🛏️', roles: ['RECEPTIONIST', 'DOCTOR', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
     { label: 'Doctors & Staff', path: '/doctors', icon: '👨‍⚕️', roles: ['RECEPTIONIST', 'HOSPITAL_ADMIN', 'SUPER_ADMIN'] },
     { label: 'My Schedule', path: '/schedule', icon: '⏰', roles: ['DOCTOR'] },
     { label: 'Pharmacy', path: '/pharmacy', icon: '💊', roles: ['SUPER_ADMIN', 'HOSPITAL_ADMIN'] },
@@ -61,6 +62,7 @@ export function AdminLayout({ children }) {
         { label: 'Dashboard', path: '/appointments', icon: null },
         { label: 'Book a visit', path: '/appointments?tab=book', icon: null },
         { label: 'My appointments', path: '/appointments?tab=my', icon: null },
+        { label: 'My bills', path: '/appointments?tab=bills', icon: null },
       ]
     : navItems.filter((item) => {
         if (!user) return false;

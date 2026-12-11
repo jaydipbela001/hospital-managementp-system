@@ -44,8 +44,17 @@ const pharmacyBillSchema = new mongoose.Schema(
     patientId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Patient",
-      required: true,
+      default: null,
       index: true,
+    },
+    walkInPatient: {
+      name: { type: String, trim: true, default: "" },
+      phone: { type: String, trim: true, default: "" },
+      gender: {
+        type: String,
+        enum: ["MALE", "FEMALE", "OTHER"],
+        default: "OTHER",
+      },
     },
     appointmentId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -65,9 +74,21 @@ const pharmacyBillSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    discountPercent: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
     discount: {
       type: Number,
       min: 0,
+      default: 0,
+    },
+    taxPercent: {
+      type: Number,
+      min: 0,
+      max: 100,
       default: 0,
     },
     tax: {

@@ -1,7 +1,6 @@
-export function notFound(req, res, next) {
+export function notFound(_req, res) {
   res.status(404).json({
     success: false,
-    message: `Not Found - ${req.originalUrl}`
+    message: "The requested resource was not found.",
   });
 }
-

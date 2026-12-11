@@ -7,6 +7,7 @@ import StaffPage from '../features/staff/pages/StaffPage';
 import PatientsPage from '../features/patients/pages/PatientsPage';
 import AppointmentsPage from '../features/appointments/pages/AppointmentsPage';
 import PharmacyPage from '../features/pharmacy/pages/PharmacyPage';
+import AdmissionsPage from '../features/admissions/pages/AdmissionsPage';
 import ProtectedRoute from './ProtectedRoute';
 
 export function AppRouter() {
@@ -77,6 +78,17 @@ export function AppRouter() {
           <ProtectedRoute allowedRoles={['PHARMACIST', 'SUPER_ADMIN', 'HOSPITAL_ADMIN']}>
             <AdminLayout>
               <PharmacyPage />
+            </AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admissions"
+        element={
+          <ProtectedRoute allowedRoles={['RECEPTIONIST', 'DOCTOR', 'SUPER_ADMIN', 'HOSPITAL_ADMIN']}>
+            <AdminLayout>
+              <AdmissionsPage />
             </AdminLayout>
           </ProtectedRoute>
         }

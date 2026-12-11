@@ -401,9 +401,11 @@ export default function StaffPage() {
                 <Input
                   label="Consultation Fee"
                   type="number"
+                  min="0"
+                  step="0.01"
                   value={consultationFee}
                   onChange={(e) => setConsultationFee(e.target.value)}
-                  placeholder="e.g. 50"
+                  placeholder="e.g. 500"
                 />
               </>
             )}

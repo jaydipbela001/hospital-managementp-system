@@ -119,8 +119,9 @@ export const getPatientById = async (req, res, next) => {
     if (!patient) throw new ApiError(404, "Patient not found.");
 
     // If requester is a PATIENT, restrict access to own record only
-    if (req.user.role === "PATIENT" && patient.userId?.toString() !== req.user._id.toString()) {
-      throw new ApiError(403, "Access denied. You can only view your own patient record.");
+    const currentUserId = (req.user.id || req.user._id)?.toString();
+    if (req.user.role === "PATIENT" && patient.userId?.toString() !== currentUserId) {
+      throw new ApiError(403, "You do not have permission to view this patient record.");
     }
 
     res.status(200).json({ success: true, data: patient });

@@ -4,7 +4,66 @@ import { toast } from 'react-toastify';
 import apiClient from '../../../services/apiClient';
 import { Badge, Button, Modal, Pagination } from '../../../components/common';
 import CreateBillModal from '../components/CreateBillModal';
+import InvoicePrintView from '../components/InvoicePrintView';
+import AddMedicineModal from '../components/AddMedicineModal';
 import '../../appointments/pages/AppointmentsPage.css';
+import '../../dashboard/pages/DashboardPage.css';
+
+const SvgIcon = ({ children, size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+const ICONS = {
+  pill: (c) => (
+    <SvgIcon size={22} color={c}>
+      <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+      <path d="m8.5 8.5 7 7" />
+    </SvgIcon>
+  ),
+  check: (c) => (
+    <SvgIcon size={22} color={c}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </SvgIcon>
+  ),
+  alert: (c) => (
+    <SvgIcon size={22} color={c}>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </SvgIcon>
+  ),
+  box: (c) => (
+    <SvgIcon size={22} color={c}>
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </SvgIcon>
+  ),
+  refresh: (c = 'currentColor') => (
+    <SvgIcon size={15} color={c}>
+      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+      <path d="M21 3v5h-5" />
+      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+      <path d="M8 16H3v5" />
+    </SvgIcon>
+  ),
+  download: (c = 'currentColor') => (
+    <SvgIcon size={15} color={c}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" x2="12" y1="15" y2="3" />
+    </SvgIcon>
+  ),
+  eye: (c = 'currentColor') => (
+    <SvgIcon size={15} color={c}>
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </SvgIcon>
+  ),
+};
 
 export default function PharmacyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -24,14 +83,13 @@ export default function PharmacyPage() {
   const [medicines, setMedicines] = useState([]);
   const [loadingMeds, setLoadingMeds] = useState(false);
   const [medSearch, setMedSearch] = useState('');
+  const [stockFilter, setStockFilter] = useState('ALL'); // 'ALL' | 'IN_STOCK' | 'LOW' | 'OUT'
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [medPage, setMedPage] = useState(1);
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [medName, setMedName] = useState('');
-  const [medCategory, setMedCategory] = useState('Tablet');
-  const [medStock, setMedStock] = useState('');
-  const [medUnit, setMedUnit] = useState('tablets');
-  const [medPrice, setMedPrice] = useState('');
-  const [savingMed, setSavingMed] = useState(false);
+  const [addModalMode, setAddModalMode] = useState('MANUAL');
+  const [restockMed, setRestockMed] = useState(null);
+  const [viewMed, setViewMed] = useState(null);
 
   // Billing state
   const [bills, setBills] = useState([]);
@@ -114,44 +172,10 @@ export default function PharmacyPage() {
     }
   };
 
-  const handleAddMedicine = async (e) => {
-    e.preventDefault();
-    try {
-      setSavingMed(true);
-      await apiClient('/medicines', {
-        method: 'POST',
-        body: {
-          name: medName,
-          category: medCategory,
-          stock: Number(medStock || 0),
-          unit: medUnit,
-          price: Number(medPrice || 0),
-        },
-      });
-      toast.success('Medicine added to stock.');
-      setAddModalOpen(false);
-      setMedName('');
-      setMedStock('');
-      setMedPrice('');
-      fetchMedicines();
-    } catch (err) {
-      toast.error(err.message || 'Failed to add medicine.');
-    } finally {
-      setSavingMed(false);
-    }
-  };
-
-  const handleAdjustStock = async (id, delta) => {
-    try {
-      await apiClient(`/medicines/${id}/stock`, {
-        method: 'PATCH',
-        body: { delta },
-      });
-      toast.success('Stock updated.');
-      fetchMedicines();
-    } catch (err) {
-      toast.error(err.message || 'Failed to update stock.');
-    }
+  const openAddMedicine = (mode = 'MANUAL', med = null) => {
+    setAddModalMode(mode);
+    setRestockMed(med);
+    setAddModalOpen(true);
   };
 
   const handleMarkBillPaid = async (billId) => {
@@ -184,11 +208,64 @@ export default function PharmacyPage() {
     );
   });
 
+  const totalMedicines = medicines.length;
+  const totalStockUnits = medicines.reduce((sum, m) => sum + (Number(m.stock) || 0), 0);
+  const inStockCount = medicines.filter((m) => (Number(m.stock) || 0) > (m.reorderLevel ?? 10)).length;
+  const lowStockCount = medicines.filter((m) => {
+    const q = Number(m.stock) || 0;
+    return q > 0 && q <= (m.reorderLevel ?? 10);
+  }).length;
+  const outOfStockCount = medicines.filter((m) => (Number(m.stock) || 0) === 0).length;
+
+  const categories = Array.from(
+    new Set(medicines.map((m) => (m.category || 'General').trim()).filter(Boolean))
+  ).sort();
+
   const filteredMeds = medicines.filter((m) => {
+    const qty = Number(m.stock) || 0;
+    const reorder = m.reorderLevel ?? 10;
+    const cat = (m.category || 'General').trim();
+    if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
+    if (stockFilter === 'IN_STOCK' && qty <= reorder) return false;
+    if (stockFilter === 'LOW' && (qty === 0 || qty > reorder)) return false;
+    if (stockFilter === 'OUT' && qty !== 0) return false;
     if (!medSearch.trim()) return true;
     const q = medSearch.toLowerCase();
-    return (m.name || '').toLowerCase().includes(q) || (m.category || '').toLowerCase().includes(q);
+    return (
+      (m.name || '').toLowerCase().includes(q) ||
+      (m.medicineCode || '').toLowerCase().includes(q) ||
+      (m.genericName || '').toLowerCase().includes(q) ||
+      (m.batchNumber || '').toLowerCase().includes(q) ||
+      cat.toLowerCase().includes(q)
+    );
   });
+
+  const handleRefreshStock = () => {
+    setMedSearch('');
+    setStockFilter('ALL');
+    setCategoryFilter('ALL');
+    setMedPage(1);
+    fetchMedicines();
+  };
+
+  const handleExportStockCsv = () => {
+    const rows = [
+      ['Medicine Name', 'Category', 'Available Stock', 'Unit', 'Price (INR)', 'Status'],
+      ...filteredMeds.map((m) => {
+        const qty = Number(m.stock) || 0;
+        const status = qty === 0 ? 'Out of Stock' : qty <= 10 ? 'Low Stock' : 'In Stock';
+        return [m.name, m.category || 'General', qty, m.unit || 'units', m.price || 0, status];
+      }),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pharmacy-medicine-stock.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const filteredBills = bills.filter((b) => {
     if (!billSearch.trim()) return true;
@@ -248,17 +325,117 @@ export default function PharmacyPage() {
               ))}
             </div>
           </div>
-          <div className="header-actions reception-header-actions">
+          <div className="header-actions reception-header-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {activeTab === 'STOCK' ? (
-              <Button variant="primary" onClick={() => setAddModalOpen(true)}>
-                + Add Medicine
-              </Button>
+              <>
+                <Button variant="neutral" onClick={() => openAddMedicine('EXCEL')}>
+                  Import Excel / CSV
+                </Button>
+                <Button variant="primary" onClick={() => openAddMedicine('MANUAL')}>
+                  + Add Medicine
+                </Button>
+              </>
             ) : (
               <Button variant="primary" onClick={() => openCreateBill(null)}>
                 + Create Patient Bill
               </Button>
             )}
           </div>
+        </div>
+
+        {/* Pharmacy Inventory Summary KPIs */}
+        <div className="dash-kpi-grid" style={{ marginBottom: '18px' }}>
+          {[
+            {
+              label: 'Total Medicines',
+              value: totalMedicines,
+              sub: `${totalStockUnits.toLocaleString('en-IN')} total units`,
+              filter: 'ALL',
+              bg: '#eff6ff',
+              iconBg: '#dbeafe',
+              color: '#2563eb',
+              icon: ICONS.pill('#2563eb'),
+            },
+            {
+              label: 'In Stock',
+              value: inStockCount,
+              sub: 'Healthy stock (> 10)',
+              filter: 'IN_STOCK',
+              bg: '#ecfdf5',
+              iconBg: '#d1fae5',
+              color: '#059669',
+              icon: ICONS.check('#059669'),
+            },
+            {
+              label: 'Low Stock',
+              value: lowStockCount,
+              sub: '≤ 10 units remaining',
+              filter: 'LOW',
+              bg: '#fff7ed',
+              iconBg: '#ffedd5',
+              color: '#ea580c',
+              icon: ICONS.alert('#ea580c'),
+            },
+            {
+              label: 'Out of Stock',
+              value: outOfStockCount,
+              sub: 'Needs immediate restock',
+              filter: 'OUT',
+              bg: '#f5f3ff',
+              iconBg: '#ede9fe',
+              color: '#7c3aed',
+              icon: ICONS.box('#7c3aed'),
+            },
+          ].map((kpi) => {
+            const isActive = activeTab === 'STOCK' && stockFilter === kpi.filter;
+            return (
+              <button
+                key={kpi.label}
+                type="button"
+                className="dash-kpi-card"
+                onClick={() => {
+                  setStockFilter(kpi.filter);
+                  setMedPage(1);
+                  if (activeTab !== 'STOCK') setSearchParams({ tab: 'stock' });
+                }}
+                style={{
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  background: kpi.bg,
+                  borderColor: isActive ? kpi.color : 'transparent',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: '14px',
+                  padding: '16px 18px',
+                }}
+              >
+                <div
+                  style={{
+                    width: '46px',
+                    height: '46px',
+                    borderRadius: '12px',
+                    background: kpi.iconBg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {kpi.icon}
+                </div>
+                <div>
+                  <div className="dash-kpi-value" style={{ color: '#0f172a', fontSize: '1.55rem', lineHeight: 1.1 }}>
+                    {kpi.value}
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#334155', marginTop: '2px' }}>
+                    {kpi.label}
+                  </div>
+                  <span className="dash-kpi-help" style={{ fontSize: '0.76rem' }}>{kpi.sub}</span>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === 'PRESCRIPTIONS' ? (
@@ -429,19 +606,19 @@ export default function PharmacyPage() {
           </>
         ) : activeTab === 'STOCK' ? (
           <>
-            <div className="reception-filter-ribbon">
-              <div className="ribbon-field ribbon-patient-search-field">
-                <label>Search Medicine:</label>
-                <div className="ribbon-search-input-wrap">
+            <div className="reception-filter-ribbon" style={{ flexWrap: 'wrap', gap: '10px' }}>
+              <div className="ribbon-field ribbon-patient-search-field" style={{ flex: '1 1 240px' }}>
+                <div className="ribbon-search-input-wrap" style={{ width: '100%' }}>
                   <input
                     type="text"
-                    placeholder="Medicine name or category..."
+                    placeholder="Search medicine name or category..."
                     value={medSearch}
                     onChange={(e) => {
                       setMedSearch(e.target.value);
                       setMedPage(1);
                     }}
                     className="field-input-sm ribbon-patient-search-input"
+                    style={{ width: '100%' }}
                   />
                   {medSearch && (
                     <button
@@ -458,67 +635,160 @@ export default function PharmacyPage() {
                 </div>
               </div>
 
-              <div className="ribbon-stats-badge">
-                Showing <strong>{filteredMeds.length}</strong> medicines
-              </div>
+              <select
+                className="field-input-sm"
+                value={categoryFilter}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setMedPage(1);
+                }}
+                aria-label="Filter by category"
+              >
+                <option value="ALL">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="field-input-sm"
+                value={stockFilter}
+                onChange={(e) => {
+                  setStockFilter(e.target.value);
+                  setMedPage(1);
+                }}
+                aria-label="Filter by stock status"
+              >
+                <option value="ALL">All Stock Status</option>
+                <option value="IN_STOCK">In Stock</option>
+                <option value="LOW">Low Stock (≤ 10)</option>
+                <option value="OUT">Out of Stock</option>
+              </select>
+
+              <button
+                type="button"
+                className="btn-reception-cancel"
+                onClick={handleRefreshStock}
+                disabled={loadingMeds}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                title="Reset filters & refresh stock"
+              >
+                {ICONS.refresh()}
+                <span>{loadingMeds ? 'Refreshing...' : 'Refresh'}</span>
+              </button>
             </div>
 
             <div className="reception-table-card">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '14px 18px',
+                  borderBottom: '1px solid #f1f5f9',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0f172a' }}>
+                  {ICONS.box('#0d5f50')}
+                  <span>Medicine Stock Details</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-reception-checkin"
+                  onClick={handleExportStockCsv}
+                  disabled={filteredMeds.length === 0}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {ICONS.download()}
+                  <span>Export CSV</span>
+                </button>
+              </div>
               {loadingMeds ? (
                 <div className="doc-table-loader">Loading medicine inventory...</div>
               ) : paginatedMeds.length === 0 ? (
                 <div className="doc-empty-state" style={{ minHeight: '300px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <p>No medicines in stock.</p>
-                  <span>Click "+ Add Medicine" to add medicines to the pharmacy inventory.</span>
+                  <p>No medicines match your filter.</p>
+                  <span>Click "Refresh" or "+ Add Medicine" to manage pharmacy inventory.</span>
                 </div>
               ) : (
                 <div className="reception-table-wrap">
                   <table className="reception-queue-table">
                     <thead>
                       <tr>
+                        <th style={{ width: '48px' }}>#</th>
                         <th>Medicine Name</th>
                         <th>Category</th>
                         <th>Available Stock</th>
-                        <th>Price</th>
-                        <th style={{ textAlign: 'right' }}>Quick Restock</th>
+                        <th>Price (₹)</th>
+                        <th>Stock Status</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {paginatedMeds.map((med) => {
-                        const badgeVariant =
-                          med.stock === 0 ? 'danger' : med.stock <= 10 ? 'warning' : 'success';
+                      {paginatedMeds.map((med, idx) => {
+                        const qty = Number(med.stock) || 0;
+                        const reorder = med.reorderLevel ?? 10;
+                        const isOut = qty === 0;
+                        const isLow = qty > 0 && qty <= reorder;
+                        const badgeVariant = isOut ? 'danger' : isLow ? 'warning' : 'success';
+                        const statusLabel = isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock';
+                        const rowNum = (medPage - 1) * limit + idx + 1;
                         return (
                           <tr key={med._id} className="smooth-table-row">
+                            <td style={{ color: '#64748b', fontWeight: 600 }}>{rowNum}</td>
                             <td>
-                              <div className="pat-table-name">{med.name}</div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div
+                                  style={{
+                                    width: '34px',
+                                    height: '34px',
+                                    borderRadius: '8px',
+                                    background: '#f1f5f9',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {ICONS.pill('#0d5f50')}
+                                </div>
+                                <div>
+                                  <div className="pat-table-name">{med.name}</div>
+                                  <div className="pat-table-phone">
+                                    {[med.medicineCode, med.batchNumber ? `Batch: ${med.batchNumber}` : '', med.storeCode]
+                                      .filter(Boolean)
+                                      .join(' • ') || med.unit || 'units'}
+                                  </div>
+                                </div>
+                              </div>
                             </td>
                             <td>
                               <span className="dept-pill">{med.category || 'General'}</span>
                             </td>
                             <td>
-                              <Badge variant={badgeVariant}>
-                                {med.stock} {med.unit || 'units'}
-                              </Badge>
+                              <strong style={{ color: isOut ? '#dc2626' : isLow ? '#ea580c' : '#059669' }}>
+                                {qty}
+                              </strong>{' '}
+                              <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                                {med.unit || 'units'}
+                              </span>
                             </td>
                             <td>₹{med.price || 0}</td>
+                            <td>
+                              <Badge variant={badgeVariant}>{statusLabel}</Badge>
+                            </td>
                             <td style={{ textAlign: 'right' }}>
-                              <div className="reception-action-btns">
-                                <button
-                                  type="button"
-                                  className="btn-reception-checkin"
-                                  onClick={() => handleAdjustStock(med._id, 10)}
-                                >
-                                  +10
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-reception-cancel"
-                                  disabled={med.stock <= 0}
-                                  onClick={() => handleAdjustStock(med._id, -1)}
-                                >
-                                  -1
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                className="btn-reception-checkin"
+                                onClick={() => setViewMed(med)}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                              >
+                                {ICONS.eye()}
+                                <span>View</span>
+                              </button>
                             </td>
                           </tr>
                         );
@@ -630,7 +900,7 @@ export default function PharmacyPage() {
                     </thead>
                     <tbody>
                       {paginatedBills.map((bill) => {
-                        const pat = bill.patientId || {};
+                        const pat = bill.patientId || bill.walkInPatient || {};
                         const dateStr = bill.createdAt
                           ? new Date(bill.createdAt).toLocaleDateString('en-GB', {
                               day: '2-digit',
@@ -645,19 +915,33 @@ export default function PharmacyPage() {
                               <div className="apt-table-time">{bill.billNumber}</div>
                             </td>
                             <td>
-                              <div className="pat-table-name">{pat.name || 'Patient'}</div>
+                              <div className="pat-table-name">{pat.name || 'Walk-in Patient'}</div>
                               <div className="pat-table-phone">
-                                {pat.phone} • {pat.patientCode}
+                                {pat.phone || 'No phone'} • {pat.patientCode || 'Walk-in'}
                               </div>
                             </td>
                             <td>
-                              <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '0.84rem', color: '#334155' }}>
-                                {(bill.items || []).map((item, i) => (
-                                  <li key={i}>
-                                    <strong>{item.medicineName}</strong> × {item.quantity} (₹{item.total})
-                                  </li>
-                                ))}
-                              </ul>
+                              {(() => {
+                                const billItems = bill.items || [];
+                                const first = billItems[0];
+                                if (!first) return '—';
+                                const extra = billItems.length - 1;
+                                return (
+                                  <div
+                                    title={billItems.map((it) => `${it.medicineName} × ${it.quantity} (₹${it.total})`).join(', ')}
+                                    style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '0.84rem', color: '#334155' }}
+                                  >
+                                    <span>
+                                      <strong>{first.medicineName}</strong> × {first.quantity}
+                                    </span>
+                                    {extra > 0 && (
+                                      <span className="dept-pill" style={{ fontSize: '0.74rem', padding: '1px 7px' }}>
+                                        +{extra} more
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                             </td>
                             <td>
                               <span className="dept-pill">{bill.paymentMethod}</span>
@@ -742,10 +1026,11 @@ export default function PharmacyPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px', fontSize: '0.9rem' }}>
               <div>
                 <div style={{ fontWeight: 700, color: '#0f172a' }}>
-                  {viewBill.patientId?.name || 'Patient'}
+                  {viewBill.patientId?.name || viewBill.walkInPatient?.name || 'Walk-in Patient'}
                 </div>
                 <div style={{ color: '#64748b' }}>
-                  {viewBill.patientId?.patientCode} • {viewBill.patientId?.phone}
+                  {viewBill.patientId?.patientCode || 'Walk-in'} •{' '}
+                  {viewBill.patientId?.phone || viewBill.walkInPatient?.phone || 'No phone'}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -785,11 +1070,11 @@ export default function PharmacyPage() {
                 <span>₹{Number(viewBill.subtotal || 0).toFixed(2)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <span>Discount</span>
+                <span>Discount{viewBill.discountPercent ? ` (${viewBill.discountPercent}%)` : ''}</span>
                 <span>-₹{Number(viewBill.discount || 0).toFixed(2)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <span>Tax</span>
+                <span>GST / Tax{viewBill.taxPercent ? ` (${viewBill.taxPercent}%)` : ''}</span>
                 <span>+₹{Number(viewBill.tax || 0).toFixed(2)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1.05rem', color: '#0d5f50' }}>
@@ -809,96 +1094,103 @@ export default function PharmacyPage() {
                 Close
               </Button>
               <Button variant="primary" onClick={() => window.print()}>
-                Print Receipt
+                Print Invoice
               </Button>
             </div>
           </div>
         </Modal>
       )}
 
-      {addModalOpen && (
+      <InvoicePrintView bill={viewBill} />
+
+      {viewMed && (
         <Modal
-          isOpen={addModalOpen}
-          onClose={() => setAddModalOpen(false)}
-          title="Add Medicine to Stock"
+          isOpen={Boolean(viewMed)}
+          onClose={() => setViewMed(null)}
+          title={viewMed.name}
           size="medium"
         >
           <div className="clinical-modal-body">
-            <form onSubmit={handleAddMedicine} className="consultation-form">
-              <div className="form-field">
-                <label className="field-label">Medicine Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Paracetamol 650mg"
-                  value={medName}
-                  onChange={(e) => setMedName(e.target.value)}
-                  className="field-input"
-                />
-              </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '12px 18px',
+                padding: '12px 14px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '10px',
+                fontSize: '0.88rem',
+              }}
+            >
+              {[
+                ['Medicine Code', viewMed.medicineCode || '—'],
+                ['Generic Name', viewMed.genericName || '—'],
+                ['Category', viewMed.category || 'General'],
+                ['Store Code', viewMed.storeCode || 'ST-MAIN'],
+                ['Batch Number', viewMed.batchNumber || '—'],
+                ['Supplier', viewMed.supplierName || '—'],
+                ['Available Stock', `${viewMed.stock ?? 0} ${viewMed.unit || 'units'}`],
+                ['Reorder Level', `${viewMed.reorderLevel ?? 10} ${viewMed.unit || 'units'}`],
+                ['Purchase Price', `₹${Number(viewMed.purchasePrice || 0).toFixed(2)}`],
+                ['Selling Price', `₹${Number(viewMed.price || 0).toFixed(2)}`],
+                ['MRP', `₹${Number(viewMed.mrp || 0).toFixed(2)}`],
+                [
+                  'Mfg Date',
+                  viewMed.manufacturingDate
+                    ? new Date(viewMed.manufacturingDate).toLocaleDateString('en-GB')
+                    : '—',
+                ],
+                [
+                  'Expiry Date',
+                  viewMed.expiryDate
+                    ? new Date(viewMed.expiryDate).toLocaleDateString('en-GB')
+                    : '—',
+                ],
+                [
+                  'Received Date',
+                  viewMed.receivedDate
+                    ? new Date(viewMed.receivedDate).toLocaleDateString('en-GB')
+                    : '—',
+                ],
+              ].map(([label, val]) => (
+                <div key={label}>
+                  <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{label}</div>
+                  <div style={{ fontWeight: 600, color: '#0f172a' }}>{val}</div>
+                </div>
+              ))}
+            </div>
 
-              <div className="rx-row-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                <div className="form-field">
-                  <label className="field-label">Category</label>
-                  <input
-                    type="text"
-                    placeholder="Tablet / Syrup / Capsule"
-                    value={medCategory}
-                    onChange={(e) => setMedCategory(e.target.value)}
-                    className="field-input"
-                  />
-                </div>
-                <div className="form-field">
-                  <label className="field-label">Unit</label>
-                  <input
-                    type="text"
-                    placeholder="tablets / bottles / strips"
-                    value={medUnit}
-                    onChange={(e) => setMedUnit(e.target.value)}
-                    className="field-input"
-                  />
-                </div>
-              </div>
-
-              <div className="rx-row-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                <div className="form-field">
-                  <label className="field-label">Opening Stock *</label>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    placeholder="e.g. 100"
-                    value={medStock}
-                    onChange={(e) => setMedStock(e.target.value)}
-                    className="field-input"
-                  />
-                </div>
-                <div className="form-field">
-                  <label className="field-label">Unit Price (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="e.g. 25"
-                    value={medPrice}
-                    onChange={(e) => setMedPrice(e.target.value)}
-                    className="field-input"
-                  />
-                </div>
-              </div>
-
-              <div className="modal-actions-footer">
-                <Button variant="neutral" onClick={() => setAddModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" disabled={savingMed}>
-                  {savingMed ? 'Saving...' : 'Add Medicine'}
-                </Button>
-              </div>
-            </form>
+            <div className="modal-actions-footer" style={{ marginTop: '16px' }}>
+              <Button variant="neutral" onClick={() => setViewMed(null)}>
+                Close
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const target = viewMed;
+                  setViewMed(null);
+                  openAddMedicine('MANUAL', target);
+                }}
+              >
+                + Add Stock
+              </Button>
+            </div>
           </div>
         </Modal>
       )}
+
+      <AddMedicineModal
+        isOpen={addModalOpen}
+        onClose={() => {
+          setAddModalOpen(false);
+          setRestockMed(null);
+        }}
+        medicines={medicines}
+        initialMode={addModalMode}
+        initialMedicine={restockMed}
+        onSuccess={fetchMedicines}
+      />
     </div>
   );
 }
